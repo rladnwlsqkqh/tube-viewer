@@ -1,0 +1,27 @@
+{
+  "name": "Tube Viewer",
+  "short_name": "Tube Viewer",
+  "description": "크롬북용 깔끔한 유튜브 뷰어",
+  "id": "./",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "display_override": ["window-controls-overlay", "standalone"],
+  "background_color": "#0f1115",
+  "theme_color": "#0f1115",
+  "lang": "ko",
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" },
+    { "src": "icon.svg", "sizes": "any", "type": "image/svg+xml" }
+  ],
+  "share_target": {
+    "action": "./",
+    "method": "GET",
+    "params": { "title": "title", "text": "text", "url": "url" }
+  },
+  "shortcuts": [
+    { "name": "검색", "url": "./?q=%EC%9D%B8%EA%B8%B0%20%EC%9D%8C%EC%95%85", "icons": [{ "src": "icon-192.png", "sizes": "192x192" }] }
+  ]
+}

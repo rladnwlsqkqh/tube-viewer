@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Tube Viewer</title>
+  <meta name="description" content="크롬북용 깔끔한 유튜브 뷰어">
+  <meta name="theme-color" content="#0f1115">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="icon-192.png">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="./" aria-label="홈">
+      <img src="icon.svg" alt="" width="28" height="28">
+      <span>Tube Viewer</span>
+    </a>
+    <form id="searchForm" class="search" autocomplete="off">
+      <input id="q" type="search" placeholder="동영상 검색  ( / )" aria-label="동영상 검색" enterkeyhint="search">
+      <button type="submit">검색</button>
+    </form>
+    <button id="installBtn" class="ghost" hidden>앱 설치</button>
+    <button id="settingsBtn" class="ghost icon" title="설정" aria-label="설정">⚙</button>
+  </header>
+
+  <main>
+    <section id="playerSection" class="player-section" hidden>
+      <div class="player-wrap">
+        <div id="player"></div>
+      </div>
+      <div class="player-meta">
+        <div>
+          <h1 id="nowTitle">—</h1>
+          <p id="nowAuthor" class="muted"></p>
+        </div>
+        <div class="actions">
+          <button id="saveBtn" class="ghost">☆ 나중에 볼 영상</button>
+          <button id="theaterBtn" class="ghost" title="극장 모드 (T)">극장 모드</button>
+          <button id="closeBtn" class="ghost" title="닫기 (Esc)">닫기</button>
+        </div>
+      </div>
+    </section>
+
+    <nav id="chips" class="chips" aria-label="추천 주제"></nav>
+
+    <section id="resultsSection" hidden>
+      <div class="section-head">
+        <h2 id="resultsTitle">검색 결과</h2>
+        <button id="clearResults" class="ghost small">닫기</button>
+      </div>
+      <p id="resultsStatus" class="muted"></p>
+      <div id="results" class="grid"></div>
+      <div class="more-wrap"><button id="moreBtn" class="ghost" hidden>더 보기</button></div>
+    </section>
+
+    <section>
+      <div class="section-head">
+        <h2>이어서 보기</h2>
+        <button id="clearHistory" class="ghost small">기록 지우기</button>
+      </div>
+      <div id="history" class="grid"></div>
+    </section>
+
+    <section>
+      <div class="section-head"><h2>나중에 볼 영상</h2></div>
+      <div id="saved" class="grid"></div>
+    </section>
+  </main>
+
+  <dialog id="settings">
+    <form method="dialog" class="settings-form">
+      <h2>설정</h2>
+      <label>
+        YouTube Data API 키 <span class="muted">(선택 — 넣으면 검색이 더 안정적이에요)</span>
+        <input id="apiKey" type="password" placeholder="AIza..." autocomplete="off">
+      </label>
+      <p class="muted small">
+        키가 없으면 공개 검색 서버(Piped/Invidious)를 자동으로 돌아가며 사용해요. 가끔 느리거나 막힐 수 있는데, 그럴 땐 키를 넣어주세요.
+        키는 이 기기 브라우저에만 저장됩니다. 발급: Google Cloud Console → YouTube Data API v3 사용 설정 → 사용자 인증 정보 → API 키.
+      </p>
+      <label class="row"><input id="autoplay" type="checkbox"> 영상 열면 바로 재생</label>
+      <div class="dialog-actions">
+        <button value="cancel" class="ghost">취소</button>
+        <button id="saveSettings" value="ok">저장</button>
+      </div>
+    </form>
+  </dialog>
+
+  <template id="cardTpl">
+    <article class="card">
+      <button class="thumb">
+        <img loading="lazy" alt="">
+        <span class="progress"><span></span></span>
+      </button>
+      <div class="card-body">
+        <h3></h3>
+        <p class="muted small"></p>
+      </div>
+      <button class="remove ghost small" title="삭제" aria-label="삭제">✕</button>
+    </article>
+  </template>
+
+  <script src="app.js"></script>
+</body>
+</html>
