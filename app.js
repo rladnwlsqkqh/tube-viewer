@@ -97,6 +97,7 @@ const providers = {
     Object.entries({
       part: 'snippet', type: 'video', maxResults: 24, q, key: settings.apiKey,
       regionCode: 'KR', relevanceLanguage: 'ko', safeSearch: 'moderate',
+      videoEmbeddable: 'true', videoSyndicated: 'true', // 앱 안에서 재생 가능한 영상만
     }).forEach(([k, v]) => u.searchParams.set(k, v));
     if (page) u.searchParams.set('pageToken', page);
     const data = await fetchJSON(u, 9000);
@@ -228,7 +229,8 @@ async function search(q, { append = false } = {}) {
   }
 }
 
-const TOPICS = ['인기 음악', '뉴스', '게임', '먹방', '코미디', '스포츠 하이라이트', '공부할 때 듣는 음악', '과학', '여행 브이로그', '요리'];
+// 첫 주제가 홈 피드. 공식 뮤직비디오는 외부 재생을 막은 경우가 많아 음악은 뒤로 뺌
+const TOPICS = ['예능 하이라이트', '뉴스', '게임', '먹방', '코미디', '스포츠 하이라이트', '과학', '여행 브이로그', '요리', '공부할 때 듣는 음악'];
 
 /* ---------- 플레이어 ---------- */
 let player = null;
@@ -241,6 +243,7 @@ function loadYTApi() {
     window.onYouTubeIframeAPIReady = resolve;
     const s = document.createElement('script');
     s.src = 'https://www.youtube.com/iframe_api';
+    s.onerror = () => { apiReady = null; showPlayerError('유튜브 플레이어를 불러오지 못했어요. 인터넷 연결을 확인해 주세요.'); };
     document.head.appendChild(s);
   });
   return apiReady;
@@ -256,24 +259,44 @@ async function play(v, start) {
   $('#nowAuthor').textContent = current.author;
   document.title = current.title ? `${current.title} - Tube Viewer` : 'Tube Viewer';
   updateSaveBtn();
+  $('#playerError').hidden = true;
   window.scrollTo({ top: 0, behavior: 'smooth' });
   const url = new URL(location.href);
   url.searchParams.set('v', v.id);
   history_replace(url);
 
   await loadYTApi();
-  const vars = { start: Math.floor(start), rel: 0, playsinline: 1, autoplay: settings.autoplay ? 1 : 0 };
+  // origin/widget_referrer 가 없으면 유튜브가 재생을 거부하는 경우가 있음 (오류 153)
+  const vars = {
+    start: Math.floor(start), rel: 0, playsinline: 1, autoplay: settings.autoplay ? 1 : 0,
+    origin: location.origin, widget_referrer: location.href, enablejsapi: 1,
+  };
   if (player && player.loadVideoById) {
     settings.autoplay ? player.loadVideoById(v.id, start) : player.cueVideoById(v.id, start);
   } else {
     player = new YT.Player('player', {
-      host: 'https://www.youtube-nocookie.com',
       videoId: v.id,
       playerVars: vars,
-      events: { onStateChange: onState },
+      events: { onStateChange: onState, onError: onPlayerError },
     });
   }
   recordHistory();
+}
+
+const PLAYER_ERRORS = {
+  2: '영상 주소가 올바르지 않아요.',
+  5: '이 영상은 브라우저 플레이어에서 재생할 수 없어요.',
+  100: '삭제됐거나 비공개로 바뀐 영상이에요.',
+  101: '영상 주인이 유튜브 밖에서의 재생을 막아둔 영상이에요. (뮤직비디오에 흔해요)',
+  150: '영상 주인이 유튜브 밖에서의 재생을 막아둔 영상이에요. (뮤직비디오에 흔해요)',
+  153: '유튜브가 재생을 거부했어요. 앱을 새로고침(Ctrl+Shift+R)한 뒤 다시 시도해 주세요.',
+};
+function onPlayerError(e) {
+  showPlayerError(PLAYER_ERRORS[e.data] || `재생 중 문제가 생겼어요. (오류 ${e.data})`);
+}
+function showPlayerError(msg) {
+  $('#playerErrorMsg').textContent = msg;
+  $('#playerError').hidden = false;
 }
 
 function history_replace(url) {
@@ -362,6 +385,10 @@ $('#saveBtn').onclick = () => {
 };
 $('#theaterBtn').onclick = () => document.body.classList.toggle('theater');
 $('#closeBtn').onclick = closePlayer;
+$('#errClose').onclick = closePlayer;
+$('#openOnYT').onclick = () => {
+  if (current) window.open(`https://www.youtube.com/watch?v=${current.id}`, '_blank', 'noopener');
+};
 
 $('#settingsBtn').onclick = () => {
   $('#apiKey').value = settings.apiKey;

@@ -1,5 +1,5 @@
 // 앱 화면(껍데기)만 캐시해서 빠르게 열리도록 합니다. 영상/검색은 항상 네트워크 사용.
-const CACHE = 'tube-viewer-v1';
+const CACHE = 'tube-viewer-v2';
 const SHELL = ['./', 'index.html', 'style.css', 'app.js', 'manifest.webmanifest', 'icon.svg', 'icon-192.png', 'icon-512.png'];
 
 self.addEventListener('install', (e) => {

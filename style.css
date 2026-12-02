@@ -111,3 +111,6 @@ dialog::backdrop { background: rgba(0,0,0,.5); }
 .spinner { display: inline-block; width: 14px; height: 14px; border: 2px solid var(--muted); border-top-color: transparent; border-radius: 50%; animation: spin .8s linear infinite; vertical-align: -2px; margin-right: 6px; }
 @keyframes spin { to { transform: rotate(360deg); } }
 @media (display-mode: standalone) { #installBtn { display: none !important; } }
+
+.player-error { position: absolute; inset: 0; z-index: 2; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; padding: 24px; text-align: center; background: rgba(0,0,0,.92); color: #fff; }
+.player-error p { margin: 0; max-width: 460px; }

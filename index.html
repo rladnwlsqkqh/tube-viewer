@@ -6,6 +6,7 @@
   <title>Tube Viewer</title>
   <meta name="description" content="크롬북용 깔끔한 유튜브 뷰어">
   <meta name="theme-color" content="#0f1115">
+  <meta name="referrer" content="strict-origin-when-cross-origin">
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="icon-192.png">
@@ -29,6 +30,13 @@
     <section id="playerSection" class="player-section" hidden>
       <div class="player-wrap">
         <div id="player"></div>
+        <div id="playerError" class="player-error" hidden>
+          <p id="playerErrorMsg"></p>
+          <div class="actions">
+            <button id="openOnYT">유튜브에서 보기</button>
+            <button id="errClose" class="ghost">다른 영상 고르기</button>
+          </div>
+        </div>
       </div>
       <div class="player-meta">
         <div>
