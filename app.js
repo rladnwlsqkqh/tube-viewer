@@ -239,13 +239,15 @@ let apiReady = null;
 
 function loadYTApi() {
   if (apiReady) return apiReady;
-  apiReady = new Promise((resolve) => {
+  apiReady = new Promise((resolve, reject) => {
+    if (window.YT?.Player) return resolve();
     window.onYouTubeIframeAPIReady = resolve;
     const s = document.createElement('script');
     s.src = 'https://www.youtube.com/iframe_api';
-    s.onerror = () => { apiReady = null; showPlayerError('유튜브 플레이어를 불러오지 못했어요. 인터넷 연결을 확인해 주세요.'); };
+    s.onerror = () => reject(new Error('api-load'));
+    setTimeout(() => reject(new Error('api-timeout')), 8000);
     document.head.appendChild(s);
-  });
+  }).catch((e) => { apiReady = null; throw e; });
   return apiReady;
 }
 
@@ -260,27 +262,72 @@ async function play(v, start) {
   document.title = current.title ? `${current.title} - Tube Viewer` : 'Tube Viewer';
   updateSaveBtn();
   $('#playerError').hidden = true;
+  $('#simpleHint').hidden = true;
   window.scrollTo({ top: 0, behavior: 'smooth' });
   const url = new URL(location.href);
   url.searchParams.set('v', v.id);
   history_replace(url);
 
-  await loadYTApi();
+  const token = ++playSeq;
+  clearTimeout(readyTimer);
+  try {
+    await loadYTApi();
+  } catch {
+    // 플레이어 스크립트가 막히거나 느리면 기본 임베드로 바로 재생
+    if (token === playSeq) simpleEmbed(v.id, start);
+    return;
+  }
+  if (token !== playSeq) return;
   // origin/widget_referrer 가 없으면 유튜브가 재생을 거부하는 경우가 있음 (오류 153)
   const vars = {
     start: Math.floor(start), rel: 0, playsinline: 1, autoplay: settings.autoplay ? 1 : 0,
     origin: location.origin, widget_referrer: location.href, enablejsapi: 1,
   };
-  if (player && player.loadVideoById) {
+  if (player && playerReady) {
     settings.autoplay ? player.loadVideoById(v.id, start) : player.cueVideoById(v.id, start);
   } else {
+    resetPlayerSlot();
+    playerReady = false;
     player = new YT.Player('player', {
       videoId: v.id,
       playerVars: vars,
-      events: { onStateChange: onState, onError: onPlayerError },
+      events: {
+        onReady: () => { playerReady = true; clearTimeout(readyTimer); },
+        onStateChange: onState,
+        onError: onPlayerError,
+      },
     });
+    // 10초 안에 플레이어가 준비되지 않으면 (검은 화면) 기본 임베드로 전환
+    readyTimer = setTimeout(() => { if (!playerReady && token === playSeq) simpleEmbed(v.id, start); }, 10000);
   }
   recordHistory();
+}
+
+let playSeq = 0;
+let playerReady = false;
+let readyTimer = null;
+
+function resetPlayerSlot() {
+  const old = document.getElementById('player');
+  const div = document.createElement('div');
+  div.id = 'player';
+  old.replaceWith(div);
+}
+
+/** 자바스크립트 API 없이 기본 유튜브 임베드로 재생 (대체 경로) */
+function simpleEmbed(id, start) {
+  try { player?.destroy?.(); } catch { /* 무시 */ }
+  player = null; playerReady = false;
+  resetPlayerSlot();
+  const f = document.createElement('iframe');
+  f.id = 'player';
+  f.src = `https://www.youtube.com/embed/${id}?autoplay=1&rel=0&playsinline=1&start=${Math.floor(start || 0)}`;
+  f.allow = 'accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share; fullscreen';
+  f.allowFullscreen = true;
+  f.referrerPolicy = 'strict-origin-when-cross-origin';
+  f.title = 'YouTube video player';
+  document.getElementById('player').replaceWith(f);
+  $('#simpleHint').hidden = false;
 }
 
 const PLAYER_ERRORS = {
@@ -343,6 +390,7 @@ setInterval(() => {
 function closePlayer() {
   recordHistory();
   try { player?.stopVideo?.(); } catch { /* 무시 */ }
+  if (!player) resetPlayerSlot(); // 기본 임베드는 요소를 비워서 정지
   current = null;
   $('#playerSection').hidden = true;
   document.body.classList.remove('theater');
@@ -386,6 +434,7 @@ $('#saveBtn').onclick = () => {
 $('#theaterBtn').onclick = () => document.body.classList.toggle('theater');
 $('#closeBtn').onclick = closePlayer;
 $('#errClose').onclick = closePlayer;
+$('#openOnYT2').onclick = () => $('#openOnYT').click();
 $('#openOnYT').onclick = () => {
   if (current) window.open(`https://www.youtube.com/watch?v=${current.id}`, '_blank', 'noopener');
 };
